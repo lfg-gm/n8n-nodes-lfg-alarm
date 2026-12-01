@@ -1,0 +1,274 @@
+{
+  "name": "Wake your on-call phone when an n8n workflow fails, with the error details by email",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b84ef850-4ce5-44e5-b1f1-df19ac665505"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9aa6feb0-f6b8-402d-9870-6423e4afe27d",
+              "name": "ringLink",
+              "value": "https://api.lfg.gm/horn/PASTE-YOUR-RING-LINK",
+              "type": "string"
+            },
+            {
+              "id": "f59d5fa7-df04-44aa-b58d-185eadad8ed4",
+              "name": "alertEmail",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "e0f2806e-c271-4096-81dc-a644e29c909e",
+              "name": "skipWorkflows",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c98e28ed-8a3d-4b41-bab7-bc480676d8fd"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns n8n's error report into a short alert, and decides whether this workflow is on the skip list.\nconst settings = $('Settings').first().json;\nconst report = $('When a workflow fails').first().json;\nconst workflow = report.workflow ?? {};\nconst execution = report.execution ?? {};\nconst trigger = report.trigger ?? {};\n\nconst skipList = String(settings.skipWorkflows || '')\n  .split(',')\n  .map((entry) => entry.trim().toLowerCase())\n  .filter(Boolean);\nconst skipped =\n  skipList.includes(String(workflow.name ?? '').toLowerCase()) ||\n  skipList.includes(String(workflow.id ?? '').toLowerCase());\n\nconst message = execution.error?.message ?? trigger.error?.message ?? 'n8n gave no error message.';\nconst where = execution.lastNodeExecuted\n  ? `at the step \"${execution.lastNodeExecuted}\"`\n  : trigger.error\n    ? 'in its trigger, before it started'\n    : 'at an unknown step';\n\nconst details = [\n  `Workflow: ${workflow.name ?? 'unknown'} (ID ${workflow.id ?? 'unknown'})`,\n  `Failed ${where}`,\n  `Error: ${message}`,\n  execution.url ? `Execution: ${execution.url}` : 'Execution: not saved, because the trigger failed',\n  `Started by: ${execution.mode ?? 'its trigger'}`,\n].join('\\n');\n\nreturn [{\n  json: {\n    skipped,\n    ringLink: settings.ringLink,\n    alertEmail: settings.alertEmail,\n    subject: `n8n workflow failed: ${workflow.name ?? 'unknown'}`,\n    details,\n  },\n}];"
+      },
+      "name": "Build the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "5f477973-950b-4f06-a60f-987cfa0637d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4905af9-96eb-4a56-8fe2-368a764c5c1c",
+              "leftValue": "={{ $json.skipped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Not on the skip list",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "50a88aa4-fb80-446d-bf47-7b7c3fc28dc7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ringLink }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "name": "Ring the on-call phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "a5d8b043-9328-4774-9de8-373e4df1ee37",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads LFG Alarm's answer to the ring, so the email says whether the phone rang and why not.\nconst alert = $('Build the alert').first().json;\nconst answer = $input.first().json;\nconst status = answer.statusCode;\nlet phone;\nif (status === 200) {\n  const woken = answer.body?.wokeUp ?? 1;\n  phone = `It rang, waking ${woken} ${woken === 1 ? 'person' : 'people'}.`;\n} else if (status === 429) {\n  phone = 'It did not ring again: the alarm rang moments ago and is in its quiet time.';\n} else if (status === 404) {\n  phone = 'It did not ring: LFG Alarm does not know this ring link. Copy it again from the app into Settings.';\n} else if (status === 409) {\n  phone = 'It did not ring: the alarm is switched off in LFG Alarm.';\n} else {\n  phone = `It did not ring: ${answer.error?.message ?? `LFG Alarm answered ${status ?? 'nothing'}`}.`;\n}\nreturn [{ json: { ...alert, phone, body: `${alert.details}\\n\\nYour phone: ${phone}` } }];"
+      },
+      "name": "Say how the ring went",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "bf2823ba-825c-497f-ad47-ac6cf931e5f6"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.alertEmail }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email the error details",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "2024c42a-5651-4b2d-a387-44a90ce3258e",
+      "webhookId": "74211628-f69b-4bc6-99c8-b4c5b39568c8"
+    },
+    {
+      "parameters": {
+        "content": "## Wake your on-call phone when a workflow fails\n**Who it's for:** anyone running n8n workflows that people depend on overnight: order syncs, backups, client reports.\n\n**What it does:** when a workflow fails, your phone rings like an alarm clock through the free **LFG Alarm** app, and an email tells you which workflow failed, at which step, with what error, and a link to the run. If the alarm rang moments ago, it doesn't ring again; the email still arrives and says why.\n\n### How it works\n1. **When a workflow fails** starts this for every workflow that names it as its error workflow.\n2. **Build the alert** turns n8n's error report into a short message and checks your skip list.\n3. **Ring the on-call phone** rings your LFG Alarm through its private ring link.\n4. **Email the error details** sends the message, with how the ring went.\n\n### Set it up\n1. Get the LFG Alarm app (App Store or Google Play) and sign in. Tap **Explore something**, then **🌐 Webhook**, then **Arm it**, and copy its ring link.\n2. Fill in **Settings** (see the note above it).\n3. Connect your Gmail account in **Email the error details**.\n4. Save this workflow. In each workflow you want watched, open **Settings** and set **Error workflow** to this one.\n\n### Good to know\n- n8n doesn't start error workflows for runs you start by hand in the editor, so test with an active workflow that fails.\n- On Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert, so keep the ringer on.\n- Share the alarm with your team in the app, and their phones ring too.",
+        "height": 860,
+        "width": 500
+      },
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -420
+      ],
+      "id": "1653cfd5-18ba-40aa-9063-fb2091402fbc"
+    },
+    {
+      "parameters": {
+        "content": "### Change these in Settings\n- **ringLink**: your alarm's ring link from LFG Alarm. Keep it private: anyone who has it can ring the alarm.\n- **alertEmail**: where the error details go.\n- **skipWorkflows**: workflows that should never ring you, by name or ID, separated by commas. Leave it empty to watch them all.",
+        "height": 260,
+        "width": 380,
+        "color": 4
+      },
+      "name": "Settings note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -300
+      ],
+      "id": "b92762db-a0a1-489d-8cd1-509c063887c4"
+    },
+    {
+      "parameters": {
+        "content": "### When the ring doesn't happen\nThe ring step never stops the workflow. If LFG Alarm answers that the alarm is in its quiet time, switched off, or that the link is wrong, **Say how the ring went** puts that in the email, so a failure is never silent.",
+        "height": 220,
+        "width": 420,
+        "color": 4
+      },
+      "name": "Ring note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        -260
+      ],
+      "id": "eef6deb1-4c0c-4fd0-9098-3e137cc9e132"
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the alert": {
+      "main": [
+        [
+          {
+            "node": "Not on the skip list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not on the skip list": {
+      "main": [
+        [
+          {
+            "node": "Ring the on-call phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ring the on-call phone": {
+      "main": [
+        [
+          {
+            "node": "Say how the ring went",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Say how the ring went": {
+      "main": [
+        [
+          {
+            "node": "Email the error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

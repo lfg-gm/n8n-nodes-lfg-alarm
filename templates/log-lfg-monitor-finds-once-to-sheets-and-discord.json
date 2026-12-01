@@ -1,0 +1,379 @@
+{
+  "name": "Log what your LFG Alarm monitors find to Google Sheets and Discord, once per find",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lfg-monitor-finds",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "LFG monitor found something",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6aba63af-f1c3-4351-a76b-520f0fbbc491",
+      "webhookId": "47b215ac-42f2-4aa5-91dd-6566ffafb0e0"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keeps only requests shaped like an LFG Alarm alert, and pulls out the fields the sheet and Discord use.\nconst body = $json.body ?? {};\nconst isAlert = ['id', 'alarm', 'beacon', 'at'].every((field) => typeof body[field] === 'string' && body[field].length > 0);\nreturn [{\n  json: {\n    isAlert,\n    alertId: body.id ?? '',\n    monitor: body.alarm ?? '',\n    found: body.beacon ?? '',\n    details: typeof body.detail === 'string' ? body.detail : '',\n    foundAt: body.at ?? '',\n    link: body.beaconUrl ?? body.stack ?? '',\n  },\n}];"
+      },
+      "name": "Read the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "1b001849-65b5-43c9-a172-ddd5c6978ae5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "695421b8-8a81-4bf1-9340-232d1f1fdb74",
+              "leftValue": "={{ $json.isAlert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Is it an LFG alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "5773599a-d113-4fc0-b3c6-2a4f2d9faae9"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"received\": true}",
+        "options": {}
+      },
+      "name": "Tell LFG it arrived",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "ada40df5-36e2-4ae4-9724-583c51115cc6"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"error\": \"Not an LFG Alarm alert\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "name": "Turn away anything else",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        140
+      ],
+      "id": "9bf0586d-01bc-407f-b218-caf9a52ba7af"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Alert ID",
+              "lookupValue": "={{ $('Read the alert').item.json.alertId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Already logged?",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -100
+      ],
+      "id": "75a99442-83fe-4c04-8dad-6f5daad4f1ef",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "101750c4-ad4f-4401-96e3-b346814acc9f",
+              "leftValue": "={{ $json['Alert ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "New find",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "018949e4-7629-4cc4-9f1e-e07382b115c5"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Alert ID": "={{ $('Read the alert').item.json.alertId }}",
+            "Found at": "={{ $('Read the alert').item.json.foundAt }}",
+            "Monitor": "={{ $('Read the alert').item.json.monitor }}",
+            "What it found": "={{ $('Read the alert').item.json.found }}",
+            "Details": "={{ $('Read the alert').item.json.details }}",
+            "Link": "={{ $('Read the alert').item.json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Alert ID",
+              "displayName": "Alert ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Found at",
+              "displayName": "Found at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Monitor",
+              "displayName": "Monitor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "What it found",
+              "displayName": "What it found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Add a row to my sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        -100
+      ],
+      "id": "6f1846f3-71de-4534-81a0-40f0058a727e"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=**{{ $('Read the alert').item.json.monitor }}** found something: {{ $('Read the alert').item.json.found }}\n{{ $('Read the alert').item.json.link }}",
+        "options": {}
+      },
+      "name": "Post to my Discord channel",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "id": "37186c0b-c075-4ff9-9024-0b1ecd145ddd",
+      "webhookId": "31589095-4216-46f0-9fbd-a91127c6ed31"
+    },
+    {
+      "parameters": {
+        "content": "## Log what your LFG Alarm monitors find, once per find\n**Who it's for:** people who use LFG Alarm monitors (Rocco watching a restock, a price, a new post or a page) and want a running record their team can see.\n\n**What it does:** each time one of your monitors finds what it watches for, this adds a row to a Google Sheet and posts it to a Discord channel. Your phone still gets the alert from LFG Alarm as usual.\n\n### How it works\n1. **LFG monitor found something** receives the alert LFG Alarm sends.\n2. **Read the alert** checks it is shaped like an LFG alert. Anything else is turned away with a 400, so a stray request never lands in your sheet.\n3. **Already logged?** looks the alert's ID up in the sheet. LFG Alarm retries a send that fails, so the same find can arrive twice; it is only logged and posted once.\n4. **Add a row to my sheet** and **Post to my Discord channel** record the new find.\n\n### Set it up\n1. Make a Google Sheet whose first row reads: Alert ID, Found at, Monitor, What it found, Details, Link. Pick it in both Google Sheets steps.\n2. In **Post to my Discord channel**, add your channel's webhook (Discord: channel settings, Integrations, Webhooks). Delete the step if you only want the sheet.\n3. Turn the workflow on and copy the **Production URL** from **LFG monitor found something**.\n4. In LFG Alarm, open your monitor, choose **Send alerts to a webhook** (on lfg.gm: **Send alerts to**) and paste that URL.\n\n### Good to know\n- No monitor yet? Ask Rocco in the LFG Alarm app, like \"tell me when the Steam Deck is back in stock\".\n- Only monitors send alerts here. A time alarm ringing, or a webhook alarm being rung, sends nothing.\n- LFG Alarm waits 5 seconds for an answer, which this gives at once.",
+        "height": 900,
+        "width": 540
+      },
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -480
+      ],
+      "id": "95d9e69b-944c-498a-bdf7-7ea0a8696801"
+    }
+  ],
+  "connections": {
+    "LFG monitor found something": {
+      "main": [
+        [
+          {
+            "node": "Read the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the alert": {
+      "main": [
+        [
+          {
+            "node": "Is it an LFG alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it an LFG alert?": {
+      "main": [
+        [
+          {
+            "node": "Tell LFG it arrived",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Turn away anything else",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell LFG it arrived": {
+      "main": [
+        [
+          {
+            "node": "Already logged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already logged?": {
+      "main": [
+        [
+          {
+            "node": "New find",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New find": {
+      "main": [
+        [
+          {
+            "node": "Add a row to my sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add a row to my sheet": {
+      "main": [
+        [
+          {
+            "node": "Post to my Discord channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

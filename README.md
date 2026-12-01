@@ -57,12 +57,10 @@ Built with n8n's node tools and tested on n8n 2.49. It uses the [LFG Alarm API](
 
 ## Templates
 
-Ready-made workflows in [`templates/`](templates), each with setup notes inside:
+Ready-made workflows in [`templates/`](templates), each with setup notes inside. Both use only n8n's own nodes and an LFG Alarm webhook alarm's ring link, so they need no community node installed:
 
-- [Ring your phone like an alarm clock when an n8n workflow fails](templates/ring-phone-when-workflow-fails.json)
-- [Ring your phone when an email from someone important arrives in Gmail](templates/ring-phone-for-important-gmail.json)
-- [Ring your phone for big Stripe payments](templates/ring-phone-for-big-stripe-payments.json)
-- [Log what your LFG Alarm monitors find to Google Sheets and Discord](templates/log-lfg-monitor-finds-to-sheets-and-discord.json)
+- [Wake your on-call phone when an n8n workflow fails, with the error details by email](templates/wake-on-call-phone-when-workflow-fails.json): skips the workflows you list, and the email says whether the phone rang, or why not.
+- [Log what your LFG Alarm monitors find to Google Sheets and Discord, once per find](templates/log-lfg-monitor-finds-once-to-sheets-and-discord.json): turns away anything that isn't an LFG alert, and logs a retried alert only once.
 
 ## Resources
 
