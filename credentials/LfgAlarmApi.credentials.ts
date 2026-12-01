@@ -8,7 +8,7 @@ import type {
 
 /**
  * An LFG Alarm personal key. People make one in LFG Alarm under Settings, AI apps and keys, and it acts as them at
- * the LFG Alarm MCP server (https://mcp.lfg.gm), the same server Zapier, Make and AI apps use.
+ * the LFG Alarm API (https://api.lfg.gm/v1).
  */
 export class LfgAlarmApi implements ICredentialType {
 	name = 'lfgAlarmApi';
@@ -42,18 +42,12 @@ export class LfgAlarmApi implements ICredentialType {
 		},
 	};
 
-	// Listing the tools needs a good key and changes nothing.
+	// Listing the person's alarms needs a good key and changes nothing.
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: 'https://mcp.lfg.gm',
-			url: '/',
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Accept: 'application/json, text/event-stream',
-				'MCP-Protocol-Version': '2025-11-25',
-			},
-			body: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+			baseURL: 'https://api.lfg.gm',
+			url: '/v1/alarms',
+			method: 'GET',
 		},
 	};
 }

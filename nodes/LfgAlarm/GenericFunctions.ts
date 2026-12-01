@@ -2,58 +2,45 @@ import type {
 	IDataObject,
 	IExecuteFunctions,
 	IHookFunctions,
+	IHttpRequestMethods,
 	ILoadOptionsFunctions,
 	INodePropertyOptions,
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError } from 'n8n-workflow';
 
-/** The LFG Alarm MCP server: every call is one JSON-RPC tools/call, as the signed-in person. */
-export const MCP_URL = 'https://mcp.lfg.gm';
+/** The LFG Alarm API (https://lfg.gm/developers): every call acts as the person whose personal key it carries. */
+export const API_URL = 'https://api.lfg.gm';
 
 type Ctx = IExecuteFunctions | ILoadOptionsFunctions | IHookFunctions;
 
-interface McpResponse {
-	result?: {
-		content?: Array<{ type: string; text?: string }>;
-		structuredContent?: IDataObject;
-		isError?: boolean;
-	};
-	error?: { code?: number; message?: string };
-}
-
 /**
- * Calls one LFG Alarm tool and returns its structured answer. A refusal (a plan limit, an alarm that is not theirs)
- * comes back as an error with LFG Alarm's own words, so the person sees why.
+ * One call to the LFG Alarm API. A refusal (a plan limit, an alarm that is not theirs, a time already passed) comes
+ * back as an error in LFG Alarm's own words, so the person sees why.
  */
-export async function lfgTool(this: Ctx, name: string, args: IDataObject): Promise<IDataObject> {
+export async function lfgApi(
+	this: Ctx,
+	method: IHttpRequestMethods,
+	path: string,
+	body?: IDataObject,
+): Promise<IDataObject> {
 	const response = (await this.helpers.httpRequestWithAuthentication.call(this, 'lfgAlarmApi', {
-		method: 'POST',
-		url: MCP_URL,
-		headers: {
-			'Content-Type': 'application/json',
-			Accept: 'application/json, text/event-stream',
-			'MCP-Protocol-Version': '2025-11-25',
-		},
-		body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } },
+		method,
+		url: `${API_URL}${path}`,
+		...(body ? { body } : {}),
 		json: true,
-	})) as McpResponse;
+		returnFullResponse: true,
+		ignoreHttpStatusErrors: true,
+	})) as { statusCode: number; body: IDataObject };
 
-	if (response.error) {
-		throw new NodeApiError(this.getNode(), response as unknown as JsonObject, {
-			message: response.error.message ?? 'LFG Alarm could not do that.',
+	if (response.statusCode >= 400) {
+		const said = response.body ?? {};
+		throw new NodeApiError(this.getNode(), said as JsonObject, {
+			message: (said.message as string) ?? 'LFG Alarm could not do that.',
+			httpCode: String(response.statusCode),
 		});
 	}
-	const said = (response.result?.content ?? [])
-		.filter((c) => c.type === 'text' && c.text)
-		.map((c) => c.text)
-		.join('\n');
-	if (response.result?.isError) {
-		throw new NodeApiError(this.getNode(), response as unknown as JsonObject, {
-			message: said || 'LFG Alarm refused that.',
-		});
-	}
-	return { ...(response.result?.structuredContent ?? {}), ...(said ? { message: said } : {}) };
+	return response.body ?? {};
 }
 
 interface ListedAlarm extends IDataObject {
@@ -65,7 +52,7 @@ interface ListedAlarm extends IDataObject {
 
 /** The person's own alarms, optionally only one type, as options for a picker. */
 export async function alarmOptions(this: ILoadOptionsFunctions, type?: string): Promise<INodePropertyOptions[]> {
-	const data = await lfgTool.call(this, 'list_my_links', {});
+	const data = await lfgApi.call(this, 'GET', '/v1/alarms');
 	const alarms = ((data.alarms as ListedAlarm[]) ?? []).filter((a) => a.mine && (!type || a.type === type));
 	return alarms.map((a) => ({ name: a.name, value: a.id }));
 }

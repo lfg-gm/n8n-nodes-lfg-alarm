@@ -9,11 +9,11 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
-import { alarmOptions, clockIn, lfgTool } from './GenericFunctions';
+import { alarmOptions, clockIn, lfgApi } from './GenericFunctions';
 
 /*
- * Programmatic rather than declarative: every operation is a JSON-RPC call to the LFG Alarm MCP server, whose answer
- * has to be unwrapped (its structured content, or a refusal in its own words) before it becomes an item.
+ * Programmatic rather than declarative: a time is turned into a date and clock time in a time zone, and a refusal is
+ * passed on in LFG Alarm's own words. Every operation is one call to the LFG Alarm API (https://lfg.gm/developers).
  */
 export class LfgAlarm implements INodeType {
 	description: INodeTypeDescription = {
@@ -231,19 +231,9 @@ export class LfgAlarm implements INodeType {
 
 				if (operation === 'ring') {
 					const id = this.getNodeParameter('alarmId', i) as string;
-					const data = await lfgTool.call(this, 'ring_alarm', { id });
-					// A ring inside the alarm's quiet time is not a failure: a burst should ring once, not stop the workflow.
-					returnData.push({
-						json: {
-							alarmId: id,
-							alarm: data.alarm,
-							rang: data.fired === true,
-							wokeUp: data.wokeUp ?? 0,
-							retryAfterSeconds: data.retryAfterSeconds ?? null,
-							message: data.message,
-						},
-						pairedItem: { item: i },
-					});
+					// A ring inside the alarm's quiet time is an answer, not a failure: a burst should ring once, not stop the workflow.
+					const data = await lfgApi.call(this, 'POST', `/v1/alarms/${encodeURIComponent(id)}/ring`);
+					returnData.push({ json: data, pairedItem: { item: i } });
 				} else if (operation === 'createWebhook' || operation === 'setTime') {
 					const extra = this.getNodeParameter('additionalFields', i) as IDataObject;
 					const shared = {
@@ -253,7 +243,7 @@ export class LfgAlarm implements INodeType {
 					};
 					let data: IDataObject;
 					if (operation === 'createWebhook') {
-						data = await lfgTool.call(this, 'set_webhook_alarm', {
+						data = await lfgApi.call(this, 'POST', '/v1/webhook-alarms', {
 							title: this.getNodeParameter('title', i) as string,
 							quiet_for: this.getNodeParameter('quietFor', i) as string,
 							...shared,
@@ -267,7 +257,7 @@ export class LfgAlarm implements INodeType {
 							});
 						}
 						const title = this.getNodeParameter('title', i) as string;
-						data = await lfgTool.call(this, 'set_time_alarm', {
+						data = await lfgApi.call(this, 'POST', '/v1/time-alarms', {
 							date: when.date,
 							time: when.time,
 							time_zone: timeZone,
@@ -275,21 +265,12 @@ export class LfgAlarm implements INodeType {
 							...shared,
 						});
 					}
-					const alarm = (data.alarm ?? {}) as IDataObject;
 					returnData.push({
-						json: {
-							id: alarm.id,
-							name: alarm.name,
-							rings: alarm.trigger,
-							sharedWith: alarm.reach,
-							link: alarm.link,
-							...(data.ringAddress ? { ringAddress: data.ringAddress } : {}),
-							message: data.message,
-						},
+						json: { ...((data.alarm as IDataObject) ?? {}), ...(data.ring_address ? { ring_address: data.ring_address } : {}) },
 						pairedItem: { item: i },
 					});
 				} else if (operation === 'getAll') {
-					const data = await lfgTool.call(this, 'list_my_links', {});
+					const data = await lfgApi.call(this, 'GET', '/v1/alarms');
 					let alarms = (data.alarms as IDataObject[]) ?? [];
 					if (!(this.getNodeParameter('returnAll', i) as boolean)) {
 						alarms = alarms.slice(0, this.getNodeParameter('limit', i) as number);

@@ -9,12 +9,12 @@ import type {
 	IWebhookResponseData,
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
-import { alarmOptions, lfgTool } from '../LfgAlarm/GenericFunctions';
+import { alarmOptions, lfgApi } from '../LfgAlarm/GenericFunctions';
 
 /**
  * Starts a workflow on every alert from one of the person's alarms: when it rings, or when its agent finds what it
  * was watching for. Turning the workflow on points the alarm's alerts at this node's address ("send alerts to");
- * turning it off clears it. LFG Alarm only sends to a public https address.
+ * turning it off clears it (PUT /v1/alarms/:id/alerts-to). LFG Alarm only sends to a public https address.
  */
 export class LfgAlarmTrigger implements INodeType {
 	description: INodeTypeDescription = {
@@ -68,7 +68,7 @@ export class LfgAlarmTrigger implements INodeType {
 			async create(this: IHookFunctions): Promise<boolean> {
 				const alarmId = this.getNodeParameter('alarmId') as string;
 				const webhookUrl = this.getNodeWebhookUrl('default') as string;
-				await lfgTool.call(this, 'update_link', { id: alarmId, send_beacons_to: webhookUrl });
+				await lfgApi.call(this, 'PUT', `/v1/alarms/${encodeURIComponent(alarmId)}/alerts-to`, { url: webhookUrl });
 				const data = this.getWorkflowStaticData('node');
 				data.alarmId = alarmId;
 				data.webhookUrl = webhookUrl;
@@ -78,7 +78,7 @@ export class LfgAlarmTrigger implements INodeType {
 				const data = this.getWorkflowStaticData('node');
 				if (data.alarmId) {
 					try {
-						await lfgTool.call(this, 'update_link', { id: data.alarmId as string, send_beacons_to: '' });
+						await lfgApi.call(this, 'PUT', `/v1/alarms/${encodeURIComponent(data.alarmId as string)}/alerts-to`, { url: null });
 					} catch (error) {
 						// The alarm may be gone already, which leaves nothing to clear; say so, and carry on turning the workflow off.
 						this.logger.warn(`LFG Alarm: could not stop alerts to n8n: ${(error as Error).message}`);
