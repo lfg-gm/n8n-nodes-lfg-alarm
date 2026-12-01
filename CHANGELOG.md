@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Published without a stored key, through npm trusted publishing from GitHub Actions.
+- GitHub Actions steps updated to checkout and setup-node v7.
+
 ## 0.1.0
 
 - LFG Alarm node: Ring, Create Webhook Alarm, Set Time Alarm and Get Many, through the LFG Alarm API. Usable as an AI Agent tool.

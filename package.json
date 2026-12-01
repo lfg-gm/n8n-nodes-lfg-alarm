@@ -1,6 +1,6 @@
 {
     "name": "n8n-nodes-lfg-alarm",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Ring a phone like an alarm clock from n8n, set alarms and start workflows from alerts, with LFG Alarm.",
     "license": "MIT",
     "homepage": "https://lfg.gm/agents/n8n",
