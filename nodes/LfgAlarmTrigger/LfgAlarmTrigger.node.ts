@@ -1,0 +1,98 @@
+import type {
+	IDataObject,
+	IHookFunctions,
+	ILoadOptionsFunctions,
+	INodePropertyOptions,
+	INodeType,
+	INodeTypeDescription,
+	IWebhookFunctions,
+	IWebhookResponseData,
+} from 'n8n-workflow';
+import { NodeConnectionTypes } from 'n8n-workflow';
+import { alarmOptions, lfgTool } from '../LfgAlarm/GenericFunctions';
+
+/**
+ * Starts a workflow on every alert from one of the person's alarms: when it rings, or when its agent finds what it
+ * was watching for. Turning the workflow on points the alarm's alerts at this node's address ("send alerts to");
+ * turning it off clears it. LFG Alarm only sends to a public https address.
+ */
+export class LfgAlarmTrigger implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'LFG Alarm Trigger',
+		name: 'lfgAlarmTrigger',
+		icon: { light: 'file:lfgAlarm.svg', dark: 'file:lfgAlarm.dark.svg' },
+		group: ['trigger'],
+		version: 1,
+		subtitle: '=New alert',
+		description: 'Starts the workflow when one of your LFG alarms has an alert',
+		defaults: { name: 'LFG Alarm Trigger' },
+		inputs: [],
+		outputs: [NodeConnectionTypes.Main],
+		credentials: [{ name: 'lfgAlarmApi', required: true }],
+		webhooks: [
+			{
+				name: 'default',
+				httpMethod: 'POST',
+				responseMode: 'onReceived',
+				path: 'webhook',
+			},
+		],
+		properties: [
+			{
+				displayName: 'Alarm Name or ID',
+				name: 'alarmId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getMyAlarms' },
+				required: true,
+				default: '',
+				description:
+					'Which of your alarms starts the workflow. Each alarm sends its alerts to one place at a time. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+		],
+	};
+
+	methods = {
+		loadOptions: {
+			async getMyAlarms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return await alarmOptions.call(this);
+			},
+		},
+	};
+
+	webhookMethods = {
+		default: {
+			async checkExists(this: IHookFunctions): Promise<boolean> {
+				const data = this.getWorkflowStaticData('node');
+				return data.alarmId === this.getNodeParameter('alarmId') && data.webhookUrl === this.getNodeWebhookUrl('default');
+			},
+			async create(this: IHookFunctions): Promise<boolean> {
+				const alarmId = this.getNodeParameter('alarmId') as string;
+				const webhookUrl = this.getNodeWebhookUrl('default') as string;
+				await lfgTool.call(this, 'update_link', { id: alarmId, send_beacons_to: webhookUrl });
+				const data = this.getWorkflowStaticData('node');
+				data.alarmId = alarmId;
+				data.webhookUrl = webhookUrl;
+				return true;
+			},
+			async delete(this: IHookFunctions): Promise<boolean> {
+				const data = this.getWorkflowStaticData('node');
+				if (data.alarmId) {
+					try {
+						await lfgTool.call(this, 'update_link', { id: data.alarmId as string, send_beacons_to: '' });
+					} catch (error) {
+						// The alarm may be gone already, which leaves nothing to clear; say so, and carry on turning the workflow off.
+						this.logger.warn(`LFG Alarm: could not stop alerts to n8n: ${(error as Error).message}`);
+					}
+				}
+				delete data.alarmId;
+				delete data.webhookUrl;
+				return true;
+			},
+		},
+	};
+
+	async webhook(this: IWebhookFunctions): Promise<IWebhookResponseData> {
+		const body = this.getBodyData() as IDataObject;
+		return { workflowData: [this.helpers.returnJsonArray(body)] };
+	}
+}

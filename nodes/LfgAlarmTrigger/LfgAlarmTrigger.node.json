@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-lfg-alarm.lfgAlarmTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Productivity"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://lfg.gm/agents/n8n" }],
+		"primaryDocumentation": [{ "url": "https://github.com/lfg-gm/n8n-nodes-lfg-alarm#readme" }]
+	}
+}
