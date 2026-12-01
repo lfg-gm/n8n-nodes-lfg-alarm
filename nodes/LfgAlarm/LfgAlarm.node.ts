@@ -216,7 +216,7 @@ export class LfgAlarm implements INodeType {
 	methods = {
 		loadOptions: {
 			async getWebhookAlarms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				return await alarmOptions.call(this, 'webhook');
+				return await alarmOptions.call(this, (type) => type === 'webhook');
 			},
 		},
 	};

@@ -50,10 +50,13 @@ interface ListedAlarm extends IDataObject {
 	mine: boolean;
 }
 
-/** The person's own alarms, optionally only one type, as options for a picker. */
-export async function alarmOptions(this: ILoadOptionsFunctions, type?: string): Promise<INodePropertyOptions[]> {
+/** The person's own alarms, only the types a picker wants, as its options. */
+export async function alarmOptions(
+	this: ILoadOptionsFunctions,
+	wants: (type: string) => boolean,
+): Promise<INodePropertyOptions[]> {
 	const data = await lfgApi.call(this, 'GET', '/v1/alarms');
-	const alarms = ((data.alarms as ListedAlarm[]) ?? []).filter((a) => a.mine && (!type || a.type === type));
+	const alarms = ((data.alarms as ListedAlarm[]) ?? []).filter((a) => a.mine && wants(a.type));
 	return alarms.map((a) => ({ name: a.name, value: a.id }));
 }
 

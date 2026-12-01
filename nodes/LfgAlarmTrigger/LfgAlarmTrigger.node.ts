@@ -12,8 +12,9 @@ import { NodeConnectionTypes } from 'n8n-workflow';
 import { alarmOptions, lfgApi } from '../LfgAlarm/GenericFunctions';
 
 /**
- * Starts a workflow on every alert from one of the person's alarms: when it rings, or when its agent finds what it
- * was watching for. Turning the workflow on points the alarm's alerts at this node's address ("send alerts to");
+ * Starts a workflow on every alert from one of the person's monitors: each time its agent finds what it was watching
+ * for (a price, a post, a page that changed). A time alarm or a webhook alarm sends no alerts out, so neither is
+ * offered, as in LFG's Make app. Turning the workflow on points the alarm's alerts at this node's address ("send alerts to");
  * turning it off clears it (PUT /v1/alarms/:id/alerts-to). LFG Alarm only sends to a public https address.
  */
 export class LfgAlarmTrigger implements INodeType {
@@ -24,7 +25,7 @@ export class LfgAlarmTrigger implements INodeType {
 		group: ['trigger'],
 		version: 1,
 		subtitle: '=New alert',
-		description: 'Starts the workflow when one of your LFG alarms has an alert',
+		description: 'Starts the workflow when one of your LFG monitors finds what it watches for',
 		defaults: { name: 'LFG Alarm Trigger' },
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
@@ -46,15 +47,15 @@ export class LfgAlarmTrigger implements INodeType {
 				required: true,
 				default: '',
 				description:
-					'Which of your alarms starts the workflow. Each alarm sends its alerts to one place at a time. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+					'Which of your monitors starts the workflow, like a price or a post you asked LFG to watch. Each one sends its alerts to one place at a time. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 			},
 		],
 	};
 
 	methods = {
 		loadOptions: {
-			async getMyAlarms(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				return await alarmOptions.call(this);
+			async getMyMonitors(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return await alarmOptions.call(this, (type) => type !== 'time' && type !== 'webhook');
 			},
 		},
 	};
