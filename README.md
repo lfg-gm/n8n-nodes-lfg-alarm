@@ -1,46 +1,72 @@
 # n8n-nodes-lfg-alarm
 
-This is an n8n community node. It lets you use _app/service name_ in your n8n workflows.
+Ring your phone like an alarm clock from an n8n workflow, set alarms, and start a workflow when one of your LFG Alarm monitors finds something.
 
-_App/service name_ is _one or two sentences describing the service this node integrates with_.
+[LFG Alarm](https://lfg.gm) is a social alarm clock and research agent for iPhone and Android. Alarms can be shared, so a ring reaches every phone that joined the alarm, not just yours.
 
-[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
+[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
-[Installation](#installation)
-[Operations](#operations)
-[Credentials](#credentials)
-[Compatibility](#compatibility)
-[Usage](#usage)
+[Installation](#installation) ·
+[Operations](#operations) ·
+[Credentials](#credentials) ·
+[Compatibility](#compatibility) ·
+[Usage](#usage) ·
+[Templates](#templates) ·
 [Resources](#resources)
-[Version history](#version-history)
 
 ## Installation
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation.
+Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation, and install `n8n-nodes-lfg-alarm`.
 
 ## Operations
 
-_List the operations supported by your node._
+**LFG Alarm**
+
+- **Ring:** ring one of your webhook alarms on every phone that joined it. Inside the alarm's quiet time it does not ring again, and says when it can, without failing the workflow.
+- **Create Webhook Alarm:** make an alarm this workflow can ring later. Its output includes the alarm's ring address.
+- **Set Time Alarm:** set an alarm for a date and time. A time with no time zone is read in the time zone you give, or the workflow's own.
+- **Get Many:** list your alarms.
+
+All four can be used as tools by n8n's AI Agent.
+
+**LFG Alarm Trigger**
+
+Starts the workflow each time one of your monitors finds what it watches for: a restock, a price, a new post, a page that changed. Turning the workflow on points the monitor's alerts at n8n, and turning it off stops them.
 
 ## Credentials
 
-_If users need to authenticate with the app/service, provide details here. You should include prerequisites (such as signing up with the service), available authentication methods, and how to set them up._
+You need an LFG Alarm account, with the app signed in on your phone, and a personal key:
+
+1. In LFG Alarm, on your phone or at [lfg.gm](https://lfg.gm), open **Settings** > **AI apps and keys**.
+2. Tap **Make a key**, name it "n8n", and copy it. It's shown once, and starts with `lfg_pat_`.
+3. In n8n, create an **LFG Alarm API** credential and paste the key.
+
+A key acts as you, so keep it in the credential, out of nodes and expressions. You can delete it in LFG Alarm at any time.
 
 ## Compatibility
 
-_State the minimum n8n version, as well as which versions you test against. You can also include any known version incompatibility issues._
+Built with n8n's node tools and tested on n8n 2.49. It uses the [LFG Alarm API](https://lfg.gm/developers#api), `https://api.lfg.gm/v1`.
 
 ## Usage
 
-_This is an optional section. Use it to help users with any difficult or confusing aspects of the node._
+**Ring:** make a 🌐 Webhook alarm in the app (Explore something, then Webhook), then pick it in the Ring operation. On Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert with the alarm's own sound, so keep the ringer on.
 
-_By the time users are looking for community nodes, they probably already know n8n basics. But if you expect new users, you can link to the [Try it out](https://docs.n8n.io/try-it-out/) documentation to help them get started._
+**No key needed to ring:** every webhook alarm also has a private ring link. An HTTP Request node that sends a POST to it rings the alarm, with no credential at all. The templates below use that.
+
+**Limits:** 60 requests a minute per key, and up to 20 new alarms a day. Your LFG plan's limits apply as they do in the app.
+
+## Templates
+
+Ready-made workflows in [`templates/`](templates), each with setup notes inside:
+
+- [Ring your phone like an alarm clock when an n8n workflow fails](templates/ring-phone-when-workflow-fails.json)
+- [Ring your phone when an email from someone important arrives in Gmail](templates/ring-phone-for-important-gmail.json)
+- [Ring your phone for big Stripe payments](templates/ring-phone-for-big-stripe-payments.json)
+- [Log what your LFG Alarm monitors find to Google Sheets and Discord](templates/log-lfg-monitor-finds-to-sheets-and-discord.json)
 
 ## Resources
 
-* [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-* _Link to app/service documentation._
-
-## Version history
-
-_This is another optional section. If your node has multiple versions, include a short description of available versions and what changed, as well as any compatibility impact._
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
+- [LFG Alarm for developers](https://lfg.gm/developers)
+- [LFG Alarm and n8n](https://lfg.gm/agents/n8n)
+- [Support](https://lfg.gm/support)

@@ -1,0 +1,7 @@
+# Changelog
+
+## 0.1.0
+
+- LFG Alarm node: Ring, Create Webhook Alarm, Set Time Alarm and Get Many, through the LFG Alarm API. Usable as an AI Agent tool.
+- LFG Alarm Trigger: starts a workflow when one of your monitors finds what it watches for.
+- LFG Alarm API credential: a personal key from Settings > AI apps and keys.

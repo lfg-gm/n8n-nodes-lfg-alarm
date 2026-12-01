@@ -1,0 +1,84 @@
+{
+  "name": "Ring your phone like an alarm clock when an n8n workflow fails",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "When any workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "66b1d472-bfb2-4ce7-a9f7-e4fe0f9bf669"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.lfg.gm/horn/PASTE-YOUR-RING-LINK",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Ring my phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "16db2c19-732b-4786-bbea-e8683cdf2bd1"
+    },
+    {
+      "parameters": {
+        "content": "## Ring your phone when a workflow fails\nAn email about a failed workflow is easy to sleep through. This rings your phone like an alarm clock instead, so a broken order sync or a failed backup gets seen tonight, not tomorrow.\n\n### How it rings\nOn Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert with the alarm's own sound, so keep the ringer on.\n\n### How it works\n**When any workflow fails** starts this workflow whenever a workflow that names it as its error workflow fails. **Ring my phone** then rings your LFG Alarm.\n\n### Set it up\n1. Get your ring link (the note on the right) and paste it into **Ring my phone**.\n2. Save this workflow.\n3. In each workflow you want watched, open **Settings** and set **Error workflow** to this one.\n4. Test it: add a step that fails on purpose, run it, and your phone rings.\n\nIf it rings again inside the alarm's quiet time, LFG answers that it already rang, and the workflow carries on.",
+        "height": 600,
+        "width": 460
+      },
+      "name": "Note -520--180",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -180
+      ],
+      "id": "ab248a06-9e27-4b7a-8331-d8233666557e"
+    },
+    {
+      "parameters": {
+        "content": "### Get your ring link\n1. Get the **LFG Alarm** app on your phone (App Store or Google Play) and sign in.\n2. Tap **Explore something**, then **🌐 Webhook**. Choose who it is for and tap **Arm it**.\n3. On the link card, tap the copy icon. **Test fire** rings only your phone, to check it works.\n4. Paste the link into the **URL** of the ring step, in place of `PASTE-YOUR-RING-LINK`.\n\nKeep the link private: anyone who has it can ring the alarm. Shared with friends, it rings their phones too.",
+        "height": 380,
+        "width": 400,
+        "color": 4
+      },
+      "name": "Note 460--180",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        -180
+      ],
+      "id": "44615ba8-de46-4f2f-8256-d8ecfe3ce0b1"
+    }
+  ],
+  "connections": {
+    "When any workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Ring my phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

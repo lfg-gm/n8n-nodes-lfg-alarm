@@ -1,0 +1,135 @@
+{
+  "name": "Ring your phone for big Stripe payments",
+  "nodes": [
+    {
+      "parameters": {
+        "events": [
+          "charge.succeeded"
+        ]
+      },
+      "name": "New Stripe payment",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9f4e91c1-cc0d-4456-afd2-55915e3ba9f4",
+      "webhookId": "ee55c708-3d7d-43c5-95ca-cea6944da5a5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "771c2355-ca67-4eb9-b3c9-1ffc96c3f00b",
+              "leftValue": "={{ $json.data.object.amount / 100 }}",
+              "rightValue": 500,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "500 or more?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "7200889a-6213-47ad-a3ca-0e339faea8e4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.lfg.gm/horn/PASTE-YOUR-RING-LINK",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Ring my phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        -20
+      ],
+      "id": "9926a627-7f24-491b-bdc8-6ef9019ed215"
+    },
+    {
+      "parameters": {
+        "content": "## Ring your phone for a big sale\nA notification for every sale is noise. This rings your phone like an alarm clock only for the ones worth stopping for: a big order, an enterprise plan, a wholesale buyer. Share the alarm in LFG Alarm and your cofounder's phone rings too.\n\n### How it rings\nOn Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert with the alarm's own sound, so keep the ringer on.\n\n### How it works\n**New Stripe payment** hears every successful charge. **500 or more?** checks the amount, in your currency's main unit. Only those ring your LFG Alarm.\n\n### Set it up\n1. Connect your Stripe account in **New Stripe payment**.\n2. In **500 or more?**, change 500 to the amount that matters to you.\n3. Get your ring link (the note on the right) and paste it into **Ring my phone**.\n4. Turn the workflow on. In Stripe's test mode, a test payment over your amount rings your phone.\n\nIf it rings again inside the alarm's quiet time, LFG answers that it already rang, and the workflow carries on.",
+        "height": 640,
+        "width": 460
+      },
+      "name": "Note -520--200",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -200
+      ],
+      "id": "2c908314-7d77-4866-b841-0a9132be7b72"
+    },
+    {
+      "parameters": {
+        "content": "### Get your ring link\n1. Get the **LFG Alarm** app on your phone (App Store or Google Play) and sign in.\n2. Tap **Explore something**, then **🌐 Webhook**. Choose who it is for and tap **Arm it**.\n3. On the link card, tap the copy icon. **Test fire** rings only your phone, to check it works.\n4. Paste the link into the **URL** of the ring step, in place of `PASTE-YOUR-RING-LINK`.\n\nKeep the link private: anyone who has it can ring the alarm. Shared with friends, it rings their phones too.",
+        "height": 380,
+        "width": 400,
+        "color": 4
+      },
+      "name": "Note 700--200",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -200
+      ],
+      "id": "233c028f-243e-4796-9a38-09b68f9dc8e5"
+    }
+  ],
+  "connections": {
+    "New Stripe payment": {
+      "main": [
+        [
+          {
+            "node": "500 or more?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "500 or more?": {
+      "main": [
+        [
+          {
+            "node": "Ring my phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
