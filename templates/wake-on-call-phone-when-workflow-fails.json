@@ -56,7 +56,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        460,
         0
       ],
       "id": "5f477973-950b-4f06-a60f-987cfa0637d7"
@@ -90,7 +90,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        660,
+        680,
         0
       ],
       "id": "50a88aa4-fb80-446d-bf47-7b7c3fc28dc7"
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        920,
         0
       ],
       "id": "a5d8b043-9328-4774-9de8-373e4df1ee37",
@@ -127,7 +127,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
+        1140,
         0
       ],
       "id": "bf2823ba-825c-497f-ad47-ac6cf931e5f6"
@@ -146,7 +146,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1320,
+        1380,
         0
       ],
       "id": "2024c42a-5651-4b2d-a387-44a90ce3258e",
@@ -154,50 +154,82 @@
     },
     {
       "parameters": {
-        "content": "## Wake your on-call phone when a workflow fails\n**Who it's for:** anyone running n8n workflows that people depend on overnight: order syncs, backups, client reports.\n\n**What it does:** when a workflow fails, your phone rings like an alarm clock through the free **LFG Alarm** app, and an email tells you which workflow failed, at which step, with what error, and a link to the run. If the alarm rang moments ago, it doesn't ring again; the email still arrives and says why.\n\n### How it works\n1. **When a workflow fails** starts this for every workflow that names it as its error workflow.\n2. **Build the alert** turns n8n's error report into a short message and checks your skip list.\n3. **Ring the on-call phone** rings your LFG Alarm through its private ring link.\n4. **Email the error details** sends the message, with how the ring went.\n\n### Set it up\n1. Get the LFG Alarm app (App Store or Google Play) and sign in. Tap **Explore something**, then **🌐 Webhook**, then **Arm it**, and copy its ring link.\n2. Fill in **Settings** (see the note above it).\n3. Connect your Gmail account in **Email the error details**.\n4. Save this workflow. In each workflow you want watched, open **Settings** and set **Error workflow** to this one.\n\n### Good to know\n- n8n doesn't start error workflows for runs you start by hand in the editor, so test with an active workflow that fails.\n- On Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert, so keep the ringer on.\n- Share the alarm with your team in the app, and their phones ring too.",
-        "height": 860,
-        "width": 500
+        "content": "## Wake your on-call phone when a workflow fails\n**Who it's for:** anyone running n8n workflows that people depend on overnight: order syncs, backups, client reports.\n\nWhen a workflow fails, your phone rings like an alarm clock through the free **LFG Alarm** app, and an email tells you which workflow failed, at which step, with what error, and a link to the run.\n\n### How it works\n1. **When a workflow fails** starts this for every workflow that names it as its error workflow.\n2. **Build the alert** turns n8n's error report into a short message, and **Not on the skip list** drops the workflows you never want to be woken for.\n3. **Ring the on-call phone** rings your LFG Alarm through its private ring link.\n4. **Email the error details** sends the message, with how the ring went.\n\n### Setup steps\n1. Get the LFG Alarm app (App Store or Google Play) and sign in. Tap **Explore something**, then **🌐 Webhook**, then **Arm it**, and copy its ring link.\n2. Fill in **Settings** (see the note above it).\n3. Connect your Gmail account in **Email the error details**.\n4. Save this workflow. In each workflow you want watched, open **Settings** and set **Error workflow** to this one.\n\n### Customization\n- Share the alarm with your team in the app, and every phone on it rings.\n- Change the wording of the alert in **Build the alert**.\n- Swap **Email the error details** for Slack, Telegram or any other message node.\n\n### Good to know\n- n8n doesn't start error workflows for runs you start by hand in the editor, so test with an active workflow that fails.\n- On Android it rings full screen, even on Do Not Disturb. On iPhone it comes through Focus as a time-sensitive alert, so keep the ringer on.",
+        "height": 760,
+        "width": 560
       },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -660,
+        -320
+      ],
       "name": "Overview",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -560,
-        -420
-      ],
-      "id": "1653cfd5-18ba-40aa-9063-fb2091402fbc"
+      "id": "overview"
     },
     {
       "parameters": {
-        "content": "### Change these in Settings\n- **ringLink**: your alarm's ring link from LFG Alarm. Keep it private: anyone who has it can ring the alarm.\n- **alertEmail**: where the error details go.\n- **skipWorkflows**: workflows that should never ring you, by name or ID, separated by commas. Leave it empty to watch them all.",
-        "height": 260,
-        "width": 380,
-        "color": 4
+        "content": "## 1. A workflow fails\nStarts when any workflow that names this one as its error workflow fails.\n\nChange these in **Settings**:\n- **ringLink**: your alarm's ring link from LFG Alarm. Keep it private: anyone who has it can ring the alarm.\n- **alertEmail**: where the error details go.\n- **skipWorkflows**: workflows that should never ring you, by name or ID, separated by commas. Leave it empty to watch them all.",
+        "height": 480,
+        "width": 440,
+        "color": 7
       },
-      "name": "Settings note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        160,
-        -300
+        -40,
+        -320
       ],
-      "id": "b92762db-a0a1-489d-8cd1-509c063887c4"
+      "name": "Step 1 note",
+      "id": "step-1-note"
     },
     {
       "parameters": {
-        "content": "### When the ring doesn't happen\nThe ring step never stops the workflow. If LFG Alarm answers that the alarm is in its quiet time, switched off, or that the link is wrong, **Say how the ring went** puts that in the email, so a failure is never silent.",
-        "height": 220,
-        "width": 420,
-        "color": 4
+        "content": "## 2. Build the alert\nTurns n8n's error report into a short message: the workflow, the step that failed, the error and a link to the run.\n\nFailures from workflows on your skip list stop here.",
+        "height": 480,
+        "width": 440,
+        "color": 7
       },
-      "name": "Ring note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        -260
+        420,
+        -320
       ],
-      "id": "eef6deb1-4c0c-4fd0-9098-3e137cc9e132"
+      "name": "Step 2 note",
+      "id": "step-2-note"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Ring the on-call phone\nRings your LFG Alarm through its ring link.\n\nThe ring never stops the workflow. If the alarm rang moments ago (its quiet time), is switched off, or the link is wrong, **Say how the ring went** puts that in the email, so a failure is never silent.",
+        "height": 480,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -320
+      ],
+      "name": "Step 3 note",
+      "id": "step-3-note"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Email the details\nSends the error details and how the ring went.",
+        "height": 480,
+        "width": 240,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        -320
+      ],
+      "name": "Step 4 note",
+      "id": "step-4-note"
     }
   ],
   "connections": {
