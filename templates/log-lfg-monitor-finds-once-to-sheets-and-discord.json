@@ -273,18 +273,66 @@
     },
     {
       "parameters": {
-        "content": "## Log what your LFG Alarm monitors find, once per find\n**Who it's for:** people who use LFG Alarm monitors (Rocco watching a restock, a price, a new post or a page) and want a running record their team can see.\n\n**What it does:** each time one of your monitors finds what it watches for, this adds a row to a Google Sheet and posts it to a Discord channel. Your phone still gets the alert from LFG Alarm as usual.\n\n### How it works\n1. **LFG monitor found something** receives the alert LFG Alarm sends.\n2. **Read the alert** checks it is shaped like an LFG alert. Anything else is turned away with a 400, so a stray request never lands in your sheet.\n3. **Already logged?** looks the alert's ID up in the sheet. LFG Alarm retries a send that fails, so the same find can arrive twice; it is only logged and posted once.\n4. **Add a row to my sheet** and **Post to my Discord channel** record the new find.\n\n### Set it up\n1. Make a Google Sheet whose first row reads: Alert ID, Found at, Monitor, What it found, Details, Link. Pick it in both Google Sheets steps.\n2. In **Post to my Discord channel**, add your channel's webhook (Discord: channel settings, Integrations, Webhooks). Delete the step if you only want the sheet.\n3. Turn the workflow on and copy the **Production URL** from **LFG monitor found something**.\n4. In LFG Alarm, open your monitor, choose **Send alerts to a webhook** (on lfg.gm: **Send alerts to**) and paste that URL.\n\n### Good to know\n- No monitor yet? Ask Rocco in the LFG Alarm app, like \"tell me when the Steam Deck is back in stock\".\n- Only monitors send alerts here. A time alarm ringing, or a webhook alarm being rung, sends nothing.\n- LFG Alarm waits 5 seconds for an answer, which this gives at once.",
-        "height": 900,
-        "width": 540
+        "content": "## Log what your LFG Alarm monitors find, once per find\n**Who it's for:** people who use LFG Alarm monitors (Rocco watching a restock, a price, a new post or a page) and want a running record their team can see.\n\nEach time one of your monitors finds what it watches for, this adds a row to a Google Sheet and posts it to a Discord channel. Your phone still gets the alert from LFG Alarm as usual.\n\n### How it works\n1. **LFG monitor found something** receives the alert LFG Alarm sends.\n2. **Read the alert** and **Is it an LFG alert?** check it is shaped like an LFG alert. Anything else is turned away with a 400, so a stray request never lands in your sheet.\n3. **Already logged?** looks the alert's ID up in the sheet. LFG Alarm retries a send that fails, so the same find can arrive twice; it is only logged and posted once.\n4. **Add a row to my sheet** and **Post to my Discord channel** record the new find.\n\n### Setup steps\n1. Make a Google Sheet whose first row reads: Alert ID, Found at, Monitor, What it found, Details, Link. Pick it in both Google Sheets steps.\n2. In **Post to my Discord channel**, add your channel's webhook (Discord: channel settings, Integrations, Webhooks).\n3. Turn the workflow on and copy the **Production URL** from **LFG monitor found something**.\n4. In LFG Alarm, open your monitor, choose **Send alerts to a webhook** (on lfg.gm: **Send alerts to**) and paste that URL.\n\n### Customization\n- Only want the sheet? Delete **Post to my Discord channel**.\n- Swap Discord for Slack, Telegram or email.\n- Point several monitors at the same URL; the Monitor column says which one found it.\n\n### Good to know\n- No monitor yet? Ask Rocco in the LFG Alarm app, like \"tell me when the Steam Deck is back in stock\".\n- Only monitors send alerts here. A time alarm ringing, or a webhook alarm being rung, sends nothing.\n- LFG Alarm waits 5 seconds for an answer, which this gives at once.",
+        "height": 860,
+        "width": 580
       },
-      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -620,
-        -480
+        -700,
+        -320
       ],
-      "id": "95d9e69b-944c-498a-bdf7-7ea0a8696801"
+      "name": "Overview",
+      "id": "overview"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Check it came from LFG Alarm\nReceives the alert, reads out the monitor, what it found, the details and the link, and answers LFG Alarm at once.\n\nA request that isn't shaped like an LFG alert gets a 400 and goes no further.",
+        "height": 640,
+        "width": 880,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ],
+      "name": "Step 1 note",
+      "id": "step-1-note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Log each find once\nLooks the alert's ID up in your sheet. If it's already there (a retried send), the find stops here.",
+        "height": 640,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -320
+      ],
+      "name": "Step 2 note",
+      "id": "step-2-note"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Record the find\nAdds a row to your sheet and posts the find to your Discord channel.\n\nSheet columns: Alert ID, Found at, Monitor, What it found, Details, Link.",
+        "height": 640,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -320
+      ],
+      "name": "Step 3 note",
+      "id": "step-3-note"
     }
   ],
   "connections": {
