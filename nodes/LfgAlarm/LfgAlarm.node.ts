@@ -98,33 +98,6 @@ export class LfgAlarm implements INodeType {
 				description:
 					'What the alarm says when it rings. Up to 60 characters; it reads best under about 25.',
 			},
-			{
-				displayName: 'Quiet For',
-				name: 'quietFor',
-				type: 'options',
-				default: '10_min',
-				displayOptions: { show: { resource: ['alarm'], operation: ['createWebhook'] } },
-				options: [
-					{ name: '1 Hour', value: '1_hour' },
-					{ name: '1 Minute', value: '1_min' },
-					{ name: '10 Minutes', value: '10_min' },
-					{ name: '30 Minutes', value: '30_min' },
-					{ name: '5 Minutes', value: '5_min' },
-				],
-				description: 'After it rings, how long further rings are skipped, so a burst rings once',
-			},
-			{
-				displayName: 'Shared With',
-				name: 'sharedWith',
-				type: 'options',
-				default: 'private',
-				displayOptions: { show: { resource: ['alarm'], operation: ['createWebhook'] } },
-				options: [
-					{ name: 'Just Me', value: 'private' },
-					{ name: 'Friends', value: 'friends', description: 'People you add, or anyone with its link' },
-				],
-			},
-
 			// Set time alarm
 			{
 				displayName: 'When',
@@ -133,46 +106,16 @@ export class LfgAlarm implements INodeType {
 				required: true,
 				default: '',
 				displayOptions: { show: { resource: ['alarm'], operation: ['setTime'] } },
-				description: 'When it rings. A time with no time zone is read in the Time Zone below.',
+				description: "When it rings. A time with no time zone is read in the Time Zone under Additional Fields, or else this workflow's time zone.",
 			},
-			{
-				displayName: 'Time Zone',
-				name: 'timeZone',
-				type: 'string',
-				default: '',
-				placeholder: 'America/New_York',
-				displayOptions: { show: { resource: ['alarm'], operation: ['setTime'] } },
-				description: "Where the clock is. Leave empty to use this workflow's time zone.",
-			},
-			{
-				displayName: 'Name',
-				name: 'title',
-				type: 'string',
-				default: '',
-				placeholder: 'Leave for the airport',
-				displayOptions: { show: { resource: ['alarm'], operation: ['setTime'] } },
-				description: 'What the alarm says when it rings. Leave empty and LFG Alarm names it.',
-			},
-			{
-				displayName: 'Shared With',
-				name: 'sharedWith',
-				type: 'options',
-				default: 'private',
-				displayOptions: { show: { resource: ['alarm'], operation: ['setTime'] } },
-				options: [
-					{ name: 'Just Me', value: 'private' },
-					{ name: 'Friends', value: 'friends', description: 'People you add, or anyone with its link' },
-				],
-			},
-
-			// Both kinds of new alarm
+			// Optional fields, one collection for each kind of new alarm
 			{
 				displayName: 'Additional Fields',
 				name: 'additionalFields',
 				type: 'collection',
 				placeholder: 'Add Field',
 				default: {},
-				displayOptions: { show: { resource: ['alarm'], operation: ['createWebhook', 'setTime'] } },
+				displayOptions: { show: { resource: ['alarm'], operation: ['createWebhook'] } },
 				options: [
 					{
 						displayName: 'Button Link',
@@ -188,6 +131,83 @@ export class LfgAlarm implements INodeType {
 						type: 'string',
 						default: '',
 						description: 'A short note on the alarm for everyone who opens it',
+					},
+					{
+						displayName: 'Quiet For',
+						name: 'quietFor',
+						type: 'options',
+						default: '10_min',
+						options: [
+							{ name: '1 Hour', value: '1_hour' },
+							{ name: '1 Minute', value: '1_min' },
+							{ name: '10 Minutes', value: '10_min' },
+							{ name: '30 Minutes', value: '30_min' },
+							{ name: '5 Minutes', value: '5_min' },
+						],
+						description: 'After it rings, how long further rings are skipped, so a burst rings once. 10 minutes if not set.',
+					},
+					{
+						displayName: 'Shared With',
+						name: 'sharedWith',
+						type: 'options',
+						default: 'private',
+						options: [
+							{ name: 'Just Me', value: 'private' },
+							{ name: 'Friends', value: 'friends', description: 'People you add, or anyone with its link' },
+						],
+						description: 'Who can join the alarm',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { resource: ['alarm'], operation: ['setTime'] } },
+				options: [
+					{
+						displayName: 'Button Link',
+						name: 'buttonLink',
+						type: 'string',
+						default: '',
+						placeholder: 'https://meet.google.com/abc-defg-hij',
+						description: 'A link on the ring screen, one tap away, like a video call',
+					},
+					{
+						displayName: 'Name',
+						name: 'title',
+						type: 'string',
+						default: '',
+						placeholder: 'Leave for the airport',
+						description: 'What the alarm says when it rings. Leave empty and LFG Alarm names it.',
+					},
+					{
+						displayName: 'Note',
+						name: 'note',
+						type: 'string',
+						default: '',
+						description: 'A short note on the alarm for everyone who opens it',
+					},
+					{
+						displayName: 'Shared With',
+						name: 'sharedWith',
+						type: 'options',
+						default: 'private',
+						options: [
+							{ name: 'Just Me', value: 'private' },
+							{ name: 'Friends', value: 'friends', description: 'People you add, or anyone with its link' },
+						],
+						description: 'Who can join the alarm',
+					},
+					{
+						displayName: 'Time Zone',
+						name: 'timeZone',
+						type: 'string',
+						default: '',
+						placeholder: 'America/New_York',
+						description: "Where the clock is. Leave empty to use this workflow's time zone.",
 					},
 				],
 			},
@@ -237,7 +257,7 @@ export class LfgAlarm implements INodeType {
 				} else if (operation === 'createWebhook' || operation === 'setTime') {
 					const extra = this.getNodeParameter('additionalFields', i) as IDataObject;
 					const shared = {
-						shared_with: this.getNodeParameter('sharedWith', i) as string,
+						shared_with: (extra.sharedWith as string) || 'private',
 						...(extra.note ? { note: extra.note } : {}),
 						...(extra.buttonLink ? { button_link: extra.buttonLink } : {}),
 					};
@@ -245,18 +265,18 @@ export class LfgAlarm implements INodeType {
 					if (operation === 'createWebhook') {
 						data = await lfgApi.call(this, 'POST', '/v1/webhook-alarms', {
 							title: this.getNodeParameter('title', i) as string,
-							quiet_for: this.getNodeParameter('quietFor', i) as string,
+							quiet_for: (extra.quietFor as string) || '10_min',
 							...shared,
 						});
 					} else {
-						const timeZone = (this.getNodeParameter('timeZone', i) as string) || this.getTimezone();
+						const timeZone = (extra.timeZone as string) || this.getTimezone();
 						const when = clockIn(String(this.getNodeParameter('when', i)), timeZone);
 						if (!when) {
 							throw new NodeOperationError(this.getNode(), 'When is not a date and time LFG Alarm can read.', {
 								itemIndex: i,
 							});
 						}
-						const title = this.getNodeParameter('title', i) as string;
+						const title = (extra.title as string) || '';
 						data = await lfgApi.call(this, 'POST', '/v1/time-alarms', {
 							date: when.date,
 							time: when.time,

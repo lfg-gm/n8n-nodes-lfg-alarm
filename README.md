@@ -24,7 +24,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 - **Ring:** ring one of your webhook alarms on every phone that joined it. Inside the alarm's quiet time it does not ring again, and says when it can, without failing the workflow.
 - **Create Webhook Alarm:** make an alarm this workflow can ring later. Its output includes the alarm's ring address.
-- **Set Time Alarm:** set an alarm for a date and time. A time with no time zone is read in the time zone you give, or the workflow's own.
+- **Set Time Alarm:** set an alarm for a date and time. A time with no time zone is read in the Time Zone you set under Additional Fields, or the workflow's own. The name, who can join, a note and a button link are under Additional Fields too.
 - **Get Many:** list your alarms.
 
 All four can be used as tools by n8n's AI Agent.
