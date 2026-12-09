@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- LFG Alarm Trigger: the Alarm list loads again. Its dropdown asked for a list method under the wrong name, so it stayed empty.
+
 ## 0.1.1
 
 - Published without a stored key, through npm trusted publishing from GitHub Actions.

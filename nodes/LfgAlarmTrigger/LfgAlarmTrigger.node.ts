@@ -43,7 +43,7 @@ export class LfgAlarmTrigger implements INodeType {
 				displayName: 'Alarm Name or ID',
 				name: 'alarmId',
 				type: 'options',
-				typeOptions: { loadOptionsMethod: 'getMyAlarms' },
+				typeOptions: { loadOptionsMethod: 'getMyMonitors' },
 				required: true,
 				default: '',
 				description:
